@@ -1,0 +1,1 @@
+2026-12-31 2026-04-23 to 2026-12-30: A as chosen: 342 trades -0.21R against -0.37R, z +1.6 against random days, -2.6 against earning nothing, NOT PASSED; B as chosen: 80 trades -0.44R against -0.37R, z -0.4 against random days, -2.4 against earning nothing, NOT PASSED

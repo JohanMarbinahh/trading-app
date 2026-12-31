@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chart trainer</title>
+<meta name="claude:search" content="A practice page for swing traders. It shows a past stock chart that stops on the day of the decision, with the ticker, date and future hidden. You answer yes, no or can't tell, then see what happened next and what the trade would have earned. It keeps score of your yes and no charts. Dark plum screen with white and rose candles. Also called a chart quiz, replay or pattern labelling tool.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#28192f;--line:#46334f;--ink:#fff;--soft:#c9bbd3;--rose:#ff8fa3;--down:#e66781;--ema:#1f9dc4;--sma:#8a5fe0;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:300;line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px)}
+h1:focus{outline:0}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px}
+p{margin:0;max-width:68ch}
+a{color:var(--ink);text-underline-offset:3px}
+.soft{color:var(--soft)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:12px;font-size:14px}
+.top b{font-size:16px;font-weight:600}
+.top nav{margin-left:auto;display:flex;gap:4px 18px;flex-wrap:wrap}
+.top nav a{display:inline-flex;align-items:center;min-height:44px}
+#bar{height:3px;background:var(--line)}#bar i{display:block;height:3px;background:var(--rose);width:0}
+.lead{padding-block:20px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end;min-height:212px}
+.lead p{margin-top:10px}
+button{font:500 17px Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:52px;padding:0 24px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--dusk)}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+#ask{display:flex;gap:8px}
+#ask button{min-width:112px}
+[hidden]{display:none!important}
+.key{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;color:var(--soft);padding-block:6px}
+.opts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}.opts button{font-size:14px;min-height:44px;padding:4px 16px}.key{align-items:center}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px;width:18px;border-top:2px solid}
+.key i.box{width:9px;height:12px;border:0;border-radius:2px}
+#plot{position:relative;overflow:clip;min-height:340px}
+#plot svg{display:block;width:100%;touch-action:pan-y}
+#plot text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}
+#tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.45;white-space:nowrap;visibility:hidden}
+#note{padding-block:4px 24px;font-size:14px;color:var(--soft);min-height:50px}
+section{padding-block:clamp(32px,5vw,64px)}
+section.alt{background:var(--panel)}
+.figs{display:flex;flex-wrap:wrap;gap:16px 56px;margin:20px 0}
+.figs div{display:flex;flex-direction:column}.figs dd{order:-1;margin:0;font:300 clamp(28px,3.4vw,40px)/1.15 "Inter Tight",Inter,sans-serif}
+.figs dt{font-size:14px;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 64px;margin-top:24px}
+.two h3{margin:0 0 6px;font-size:17px;font-weight:600}
+@media(max-width:700px){
+ .top nav{margin-left:0;width:100%}
+ .lead{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:14px}
+ .lead>div:first-child{min-height:112px}
+ .two{grid-template-columns:minmax(0,1fr)}
+ .opts{margin:4px 0 0;gap:6px}.opts button{font-size:13px;padding:4px 8px}
+ #ask{position:fixed;inset:auto 0 0;z-index:2;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+ #ask button{flex:1;min-width:0;padding:0 8px}
+ main{padding-bottom:76px}
+}
+</style>
+</head>
+<body>
+<header class="band top"><b>Chart trainer</b><span class="soft" id="prog">Loading charts</span>
+<nav aria-label="Sections"><a href="#eye">Your taste</a><a href="#how">How it works</a><a id="other" href="https://claude.ai/artifact/Az7jS7aZrM6bJQXTs7Q2Xp">Swing setups</a></nav></header>
+<div id="bar"><i id="fill"></i></div>
+<main>
+ <div class="band lead"><div aria-live="polite"><h1 id="head" tabindex="-1">More setups like this?</h1><p id="why">Loading the first chart.</p></div>
+ <div id="ask"><button id="no" hidden>No, less</button><button id="skip" hidden>Can't tell</button><button id="yes" hidden>Yes, more</button><button id="force" hidden>Count it anyway</button><button id="next" class="main" hidden>Next chart</button></div></div>
+ <div class="band ct" id="ctools"><span class="opts"><button id="back" hidden>Change last answer</button><button id="peek" hidden>Show the future</button></span></div>
+ <div id="plot"><svg id="svg" role="img" tabindex="0" aria-label="Price chart"></svg><div id="tip"></div></div>
+ <div class="band cs" id="say"></div>
+ <div class="band key" id="legend"></div>
+ <div class="band" id="note" role="status"></div>
+<section class="alt" id="eye"><div class="band"><h2 id="eyehead">Your taste so far</h2><p class="soft" id="eyetext"></p><p id="lean" style="margin-top:12px"></p><dl class="figs" id="figs"></dl></div></section>
+<section id="how"><div class="band"><h2>How it works</h2><div class="two">
+ <div><h3>What to answer</h3><p>Yes means you want more setups that look like this one did at the line "You decide here". No means you want fewer. Judge the setup and not only the result, because good setups fail too. Use "Can't tell" when you have no view. On a keyboard, press Y, N or T, and F to show or hide the future.</p></div>
+ <div><h3>The future is hidden first</h3><p>Each chart opens with everything after the line hidden. When you answer, you see what happened, up to 22 April 2026. Press "Show the future" to look before you answer, and press it again to hide it. The lighter part is the time you would have held the stock. The page only learns from what the chart looked like before the line. Newer months are saved for the real test.</p></div>
+ <div><h3>Your own eye</h3><p>The page compares how your yes and no charts did, but only the ones you answered before seeing the future. If you looked first, the answer still teaches the page your taste. It just says nothing about your eye, because you already knew how it ended.</p></div>
+ <div><h3>Which charts you see</h3><p>The page learns after every answer and picks the next chart from about 1,000: some it thinks you want, some it is unsure about, and some at random. All are from older months, trade at least $5 million a day and move at least 3% on a normal day. A few return later to check that you answer the same way twice.</p></div>
+ <div><h3>RS line</h3><p>The price divided by the S&amp;P 500. When it rises, the stock is stronger than the market, a blue dot is a new one-year high and a red dot a new one-year low. When there is less than a year of prices before a day, it is compared with the days there are. The page also learns whether you prefer charts where it is near its high.</p></div>
+ <div><h3>Guardrails</h3><p>A yes is held back when the stop is more than 20% away, the stock moves more than 15% on a normal day, or it has already run more than 6 normal days above its 50-day average. Your judgment comes first, so you can press "Count it anyway". If you answer a returning chart differently, that chart teaches nothing.</p></div>
+ <div><h3>How a trade is counted</h3><p>Bought at the close and sold at the stop or at the first close below the 21 EMA, for at most 40 days. The stop is the lowest price of the last three days, but at least half a normal daily range below the entry. Costs of 0.25% each way are taken off.</p></div>
+ <div><h3>What your clicks do</h3><p>From 40 yes and no answers, your setups are sorted by how much they look like your yes charts. When you answer on your Mac this happens by itself after every 10 answers. If you answer on claude.ai, ask Claude to update it. From 200 answers, Claude also tests your taste on newer months. The buy and sell rules only change if your picks earn clearly more there.</p></div>
+ <div><h3>What it can't prove</h3><p>Two years is a short time and covers few kinds of markets. A good result is a promising sign, not a promise of profit.</p></div>
+</div></div></section>
+</main>
+<script src="chart.js"></script>
+<script>
+{
+let I=null,set=null,mode='',M=null,queued=null,guess=null,info={},db=null,votes={},cards={},loading={},cur=null,state='',shown=0,saved=true,vis=false,peeked=false,last=null,tf='day';
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PEND='trainer-unsaved',LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
+if(LOCAL)$('other').href='/';
+try{const t=localStorage.getItem('trainer-tf');if(['min','day','week'].includes(t))tf=t}catch{}
+/* is the part after the decision on screen? */
+const shows=()=>vis,HIDDEN='Yes puts setups like this higher on your list, no puts them lower. The ticker, the date and what came next are hidden. You see them when you answer, or when you press "Show the future".';
+let pend={};try{pend=JSON.parse(localStorage.getItem(PEND)||'{}')||{}}catch{}
+const keep=()=>{try{localStorage.setItem(PEND,JSON.stringify(pend))}catch{}};
+const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'%';
+const cash=v=>(v<0?'−':'+')+'$'+Math.abs(Math.round(v*100));
+const times=v=>v>=100?Math.round(v).toLocaleString('en-US')+'x':v.toFixed(1)+'x';
+const when=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const price=v=>'$'+(v>=1?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(4));
+const answered=id=>pend[id]?.a||votes[id];
+const twin=i=>i.endsWith('-2'),left=()=>set.ids.filter(i=>!answered(i)&&!(set.f&&twin(i)));
+const data=i=>pend[i]||info[i]||{},real=()=>set.ids.filter(i=>!twin(i)&&['yes','no'].includes(answered(i)));
+
+/* Learning. Every yes and no is a lesson, except the ones the guardrails hold back. Same maths as scanner/trainer.py. */
+const held=i=>answered(i)==='yes'&&!!set.bad?.[i]&&!data(i).force;
+const split2=i=>{const b=answered(i+'-2');return(b==='yes'||b==='no')&&b!==answered(i)};
+const learn=()=>{M=null;if(!set.f)return;const ids=real().filter(i=>!held(i)&&!split2(i)),y=ids.map(i=>+(answered(i)==='yes')),u=y.reduce((a,b)=>a+b,0);
+ if(ids.length<15||u<4||y.length-u<4)return;
+ const X=ids.map(i=>set.f[i]),n=X[0].length,N=X.length,mu=[],sd=[];
+ for(let j=0;j<n;j++){mu[j]=X.reduce((a,r)=>a+r[j],0)/N;sd[j]=Math.sqrt(X.reduce((a,r)=>a+(r[j]-mu[j])**2,0)/N)||1}
+ const nz=r=>[1,...r.map((v,j)=>Math.max(-3,Math.min(3,(v-mu[j])/sd[j])))],sg=t=>1/(1+Math.exp(-Math.max(-30,Math.min(30,t)))),dot=(a,b)=>a.reduce((t,v,j)=>t+v*b[j],0),Z=X.map(nz),L=8;let w=Array(n+1).fill(0);
+ for(let it=0;it<25;it++){const p=Z.map(z=>sg(dot(w,z))),A=[];
+  for(let a=0;a<=n;a++){A[a]=[];for(let b=0;b<=n;b++){let t=a===b?(a?L:1e-6):0;for(let k=0;k<N;k++)t+=p[k]*(1-p[k])*Z[k][a]*Z[k][b];A[a][b]=t}
+   let g=a?-L*w[a]:0;for(let k=0;k<N;k++)g+=(y[k]-p[k])*Z[k][a];A[a].push(g)}
+  for(let a=0;a<=n;a++){let v=a;for(let q=a;q<=n;q++)if(Math.abs(A[q][a])>Math.abs(A[v][a]))v=q;[A[a],A[v]]=[A[v],A[a]];for(let q=0;q<=n;q++)if(q!==a){const t=A[q][a]/A[a][a];for(let b=a;b<=n+1;b++)A[q][b]-=t*A[a][b]}}
+  const st=A.map((r,a)=>r[n+1]/r[a]);w=w.map((v,a)=>v+st[a]);if(Math.max(...st.map(Math.abs))<1e-6)break}
+ M={w,n:N,p:i=>sg(dot(w,nz(set.f[i])))}};
+
+/* The next chart: some you are likely to want, some the page is unsure about, some at random so it never only sees its own taste. */
+const choose=()=>{const L=left();if(!set.f)return L[0];
+ const any=a=>a[Math.floor(Math.random()*a.length)],done=set.ids.filter(i=>answered(i)),k=done.length,at=i=>data(i).at||'';
+ if(k%10===9){const t=done.map(at).sort().at(-20),due=t&&real().filter(i=>set.twins.has(i)&&!data(i).open&&!answered(i+'-2')&&at(i)<t);if(due?.length)return due[0]+'-2'}
+ if(!L.length)return[...set.twins].filter(i=>!data(i).open).map(i=>i+'-2').find(i=>!answered(i)&&answered(i.slice(0,-2)));
+ if(k%10===4){const h=L.filter(i=>set.twins.has(i));if(h.length)return any(h)}
+ const calm=L.filter(i=>!set.bad[i]),P=calm.length&&Math.random()>.08?calm:L;
+ if(!M){const g=[0,1,4,2,0,1,3][k%7],q=P.filter(i=>set.g[i]===g);return any(q.length?q:P)}
+ const few=[...Array(40)].map(()=>any(P)),u=Math.random(),top=f=>few.reduce((a,b)=>f(b)>f(a)?b:a);
+ return u<.4?top(i=>-Math.abs(M.p(i)-.5)):u<.8?top(M.p):few[0]};
+
+const load=j=>loading[j]??=fetch(set.files[j]).then(r=>{if(!r.ok)throw new Error(set.files[j]);return r.json()}).then(a=>a.forEach(c=>cards[c.id]=c)).catch(e=>{delete loading[j];throw e});
+const fileOf=id=>Math.floor(set.ids.indexOf(id)/set.size);
+
+const buttons=q=>{for(const b of['no','skip','yes'])$(b).hidden=!q;$('next').hidden=q||state==='done';$('force').hidden=true};
+const progress=()=>{if(set.f){const n=real().filter(i=>!held(i)&&!split2(i)).length,to=n<40?40:200;
+  $('fill').style.width=Math.min(100,n/to*100)+'%';$('prog').textContent=`${n} ${n===1?'answer':'answers'} learned from. `+(n<40?'Your setups are sorted from 40':n<200?'Ready to be tested from 200':'Ready to be tested');return}
+ const n=set.ids.length,d=n-left().length;$('fill').style.width=d/n*100+'%';
+ $('prog').textContent=`${mode==='practice'?'Practice, ':''}${d} of ${n} answered`};
+
+/* On this computer new charts are made while you click. Pick them up when few are left; old ones keep their place. */
+let asked=0;const refresh=async()=>{if(!LOCAL||!set.f||Date.now()-asked<15000||left().length>=200)return;asked=Date.now();
+ try{const d=(await(await fetch('index.json')).json()).deck;if(d&&d.ids.length>set.ids.length){I.deck=set=d;set.twins=new Set(set.ids.filter(twin).map(i=>i.slice(0,-2)))}}catch(e){console.error(e)}};
+const advance=async again=>{state='load';if(set.f){const r=refresh();if(left().length<3)await r}const id=again||(queued&&!answered(queued)?queued:choose());queued=null;progress();eye();
+ if(!id){cur=null;state='done';buttons(false);for(const b of['plot','ctools','say','legend'])$(b).hidden=true;
+  $('head').textContent=mode==='practice'?'Practice done':'All charts answered';
+  $('why').textContent=mode==='practice'?'These did not count. The real charts, from the older part of two years of prices, come here as soon as the price download is finished.':LOCAL?'New ones are being made. Reload the page in a minute.':'Ask Claude for more charts.';return}
+ try{await load(fileOf(id))}catch(e){console.error(e);state='error';buttons(false);$('next').hidden=false;$('next').textContent='Try again';$('head').textContent='The chart did not load';$('why').textContent='Your answers so far are kept.';return}
+ $('next').textContent='Next chart';
+ cur=cards[id];state='ask';peeked=vis=!!again;label();shown=performance.now();buttons(true);$('back').hidden=!last||last===id;guess=again?data(id).p==null?null:data(id).p/100:M&&set.f[id.replace(/-2$/,'')]?M.p(id.replace(/-2$/,'')):null;
+ for(const b of['no','skip','yes'])$(b).disabled=true;setTimeout(()=>{for(const b of['no','skip','yes'])$(b).disabled=false},900);
+ $('head').textContent=again?`You said ${answered(id)}. Change it?`:'More setups like this?';
+ $('why').textContent=vis?story(cur):HIDDEN;
+ draw();const j=fileOf(id)+1;if(!set.f&&j<set.files.length)load(j).catch(()=>{})};
+
+const how=c=>{const k=c.out,days=k-c.n,t=days===1?'the next day':`after ${days} trading days`;
+ if(c.open)return days<40?`It stopped trading ${t}, so the last price counts`:`Still held after ${days} days, so the price that day counts`;
+ return c.l[k]<=c.stop?`Stopped out ${t}`:`Sold ${t}, on the first close below the 21 EMA`};
+
+/* What the stock did after the trade was over, measured from the buying price. */
+const later=c=>{const a=c.c.slice(c.out+1);if(a.length<5)return'';const b=Math.max(...a);
+ return` After that, its best close was ${pct(b-100)} from your price, on day ${c.out+1+a.indexOf(b)-c.n}, and the last one shown is ${pct(c.c[c.c.length-1]-100)}.`};
+
+/* Everything about the chart in words, for when nothing is hidden. */
+const story=c=>`${c.s}, ${c.name.replace(/\.$/,'')}. Buying at ${price(c.close)} on ${when(c.d[c.n])} would have ${c.r>0?'made':'lost'} $${Math.abs(Math.round(c.r*100)).toLocaleString('en-US')} per $100 risked. ${how(c)}.${later(c)}`;
+
+const answer=a=>{if(state!=='ask'||performance.now()-shown<900)return;
+ const c=cur;save(c.id,{a,ms:Math.round(performance.now()-shown),at:new Date().toISOString(),set:mode,...(peeked?{open:true}:{}),...(guess==null?{}:{p:Math.round(guess*100)})});
+ learn();
+ last=c.id;
+ if(a==='skip'||peeked&&!(a==='yes'&&!twin(c.id)&&set.bad?.[c.id]))return advance();
+ state='seen';shown=performance.now();$('back').hidden=true;
+ if(peeked){$('head').textContent='Count this one?';$('why').textContent='Your yes is saved.'}
+ else if(c.held){$('head').textContent='Saved, but no result this time';$('why').textContent='This chart comes back later, to check that you give the same answer. Press "Show the future" if you want to see it now.'}
+ else{const m=c.r*100,win=m>0,amt='$'+Math.abs(Math.round(m));
+  $('head').textContent=a==='yes'?(win?`You said yes. It made ${amt} per $100 risked`:`You said yes. It lost ${amt} per $100 risked`):(win?`You said no. It would have made ${amt} per $100 risked`:`You said no. It would have lost ${amt} per $100 risked`);
+  $('why').textContent=`${c.s}, ${c.name.replace(/\.$/,'')}, bought at ${price(c.close)} on ${when(c.d[c.n])}. ${how(c)}.${later(c)}`}
+ vis=peeked||!c.held;label();buttons(false);
+ const why=a==='yes'&&!twin(c.id)&&set.bad?.[c.id];
+ if(why){$('why').textContent+=` Not learned from, because ${why.join(' and ')}.`;$('force').hidden=false}
+ else if(guess!=null)$('why').textContent+=` Before you clicked, the page guessed ${guess>=.5?'yes':'no'} (${Math.round(Math.max(guess,1-guess)*100)}% sure).`;
+ progress();draw(true);eye();if(set.f){queued=choose();if(queued)load(fileOf(queued)).catch(()=>{})}$('next').focus({preventScroll:true})};
+$('force').onclick=()=>{const c=cur;save(c.id,{...data(c.id),a:'yes',force:true});learn();if(peeked)return advance();$('force').hidden=true;$('why').textContent=$('why').textContent.replace(/ Not learned from, because .*$/,' Counted, because you said so.');progress();eye();$('next').focus({preventScroll:true})};
+
+const save=(id,v)=>{pend[id]=v;keep();flush()};
+let busy=false;
+const flush=async()=>{if(busy)return;busy=true;
+ for(const id of Object.keys(pend)){if(!db)break;
+  try{const v=pend[id];await db.doc('votes/'+id).set(v);votes[id]=v.a;info[id]=v;if(pend[id]===v)delete pend[id];keep();saved=true}
+  catch(e){console.error(e);saved=false;break}}
+ busy=false;note();if(saved&&db&&Object.keys(pend).length)flush()};
+const note=()=>{const n=Object.keys(pend).length;
+ $('note').textContent=state==='boot'?'':!db?'Your answers are kept in this browser only, because the page could not reach its storage. Open it on claude.ai while signed in.':!saved&&n?(n===1?'1 answer is not saved yet. It is':`${n} answers are not saved yet. They are`)+' kept in this browser and sent with your next answer.':''};
+
+const eye=()=>{const q=M&&set.words.map((w,j)=>[Math.abs(M.w[j+1]),w[M.w[j+1]>0?0:1]]).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]);
+ $('lean').textContent=q?`So far you lean towards ${q[0]}, ${q[1]} and ${q[2]}.`:'';
+ const a=real(),n=a.length,y=a.filter(i=>answered(i)==='yes'),avg=v=>v.reduce((s,r)=>s+Math.min(r,20),0)/v.length;
+ const G=a.filter(i=>data(i).p!=null).sort((a,b)=>data(a).at<data(b).at?-1:1).slice(-30),right=G.length>=10?[[`right guesses on your last ${G.length}`,G.filter(i=>(data(i).p>=50)===(answered(i)==='yes')).length]]:[];
+ /* your own eye: only answers given before you saw what came next */
+ const res=i=>set.r[i]??(answered(i+'-2')?set.r[i+'-2']:null),B=a.filter(i=>!data(i).open&&res(i)!=null),by=B.filter(i=>answered(i)==='yes').map(res),bn=B.filter(i=>answered(i)==='no').map(res),ok=B.length>=10&&by.length&&bn.length;
+ let rep=0,same=0;for(const i of set.ids)if(twin(i)&&!data(i.slice(0,-2)).open){const u=answered(i),v=answered(i.slice(0,-2));if(['yes','no'].includes(u)&&['yes','no'].includes(v)){rep++;same+=u===v}}
+ $('eyetext').textContent=(set.f?n<15?'After about 15 answers the page starts guessing what you like. ':n<40?`${40-n} more until your setups are sorted by your taste. `:n<200?`Your setups are sorted by your taste. ${200-n} more until it can be tested on newer months. `:'Ready to be tested on newer months. ':'')
+  +(ok?`On the ${B.length} charts you answered before seeing what came next, your yes charts did ${avg(by)>avg(bn)?'better':'no better'} than your no charts.${B.length<200?' With so few charts that can be pure luck.':''}`:`Answer ${B.length<10?`${10-B.length} more`:'both yes and no'} without showing the future first, to see how your picks do.`);
+ $('figs').innerHTML=[[y.length===1?'yes chart':'yes charts',y.length],[n-y.length===1?'no chart':'no charts',n-y.length],...right,...(ok?[['per $100 risked, your yes charts',cash(avg(by))],['per $100 risked, your no charts',cash(avg(bn))]]:[]),...(rep?[['same answer when a chart came back',`${same} of ${rep}`]]:[])].map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')};
+
+/* 65-minute candles around the decision, fetched on this computer when you ask for them. */
+const hours={};const fetchHours=async c=>{hours[c.id]={busy:true};
+ try{const q=await fetch(`/hours?s=${encodeURIComponent(c.s)}&from=${c.d[Math.max(0,c.n-29)]}&to=${c.d[Math.min(c.d.length-1,c.n+20)]}`),h=await q.json();hours[c.id]=q.ok&&h.days?.includes(c.d[c.n])?h:{error:h.error||'there are none for these days'}}
+ catch(e){console.error(e);hours[c.id]={error:'the local server did not answer'}}
+ if(cur===c)draw(true);if(hours[c.id].error)delete hours[c.id]};
+
+const draw=keep=>{const c=cur,W=$('svg').clientWidth;if(!c||!W)return;
+ const seen=shows(),small=W<560,last=seen?c.c.length-1:c.n;let size=tf,S,n=c.n,out=c.out,note='',day0=0;
+ if(size==='min'){const h=hours[c.id];
+  if(h?.t){const k=h.t.findLastIndex(t=>h.days[t/10|0]===c.d[c.n]);S=Candles.minutes(h,100/h.c[k],seen?'9':c.d[c.n]);n=k;day0=S.day[k];out=S.d.lastIndexOf(c.d[c.out])}
+  else{size='day';note=h?.error?`No 65-minute candles right now: ${h.error}. You see days instead.`:LOCAL?'Fetching 65-minute prices. This can take up to 15 seconds.':'65-minute candles only work on your Mac, at localhost:8765.';if(LOCAL&&!h)fetchHours(c)}}
+ if(size==='week'){const q=Candles.weekly(c,c.w,last);S=q.S;n=q.at[c.n];out=seen?q.at[c.out]:-1}
+ if(size==='day'){const k=a=>a&&a.slice(0,last+1),dot=Candles.dots(c,last);S={d:k(c.d),o:k(c.o),h:k(c.h),l:k(c.l),c:k(c.c),v:k(c.v),e10:k(c.e10),e21:k(c.e21),m50:k(c.m50),av:k(c.av),rs:k(c.rs),dot,unit:'day'}}
+ const N=S.c.length,ahead=N-1-n,pad=seen?Math.max(0,{day:40,week:8,min:0}[size]-ahead):{day:small?9:40,week:small?4:10,min:small?12:40}[size],back=Math.min(n+1,{day:small?seen?46:64:90,week:small?30:60,min:small?48:180}[size]),a=n+1-back;
+ const unit=size==='week'?'week':'day',gaps=size==='week'?[1,2,4,8,13,26,52]:[1,2,5,10,20,40,60,120];
+ const tick=(i,step)=>{const w=size==='min'?step*6:step,gap=gaps.find(g=>g*w>=84)||120,d=size==='min'?S.day[i]-day0:i-n;if(size==='min'&&S.slot[i]!==(d?0:S.slot[n])||size==='min'&&!d&&i!==n||d%gap)return'';
+  return d?`${d>0?'+':'−'}${Math.abs(d)} ${unit}${Math.abs(d)===1?'':'s'}`:peeked||state==='seen'?size==='week'?'Week 0':'Day 0':size==='week'?'This week':'Today'};
+ const line=g=>g.X(n)+g.step/2,edge=g=>Math.max(0,Math.min(g.right,line(g)));
+ chart.set({S,view:{a,n:N-a+pad},pad,axis:'pct',tick,space:60,lines:seen?[c.stop]:[],anchor:n,name:seen?`${c.s}, the decision day and the days after. Use the arrow keys to read each candle.`:'Prices of a hidden stock up to the decision day. Use the arrow keys to read each candle.',
+  under:g=>{const x=edge(g);return`<rect x="${x}" y="0" width="${g.right-x}" height="${g.vb}" fill="#28192f"/>`+(seen&&out>n?`<rect x="${x}" y="0" width="${Math.max(0,Math.min(g.right,g.X(out))-x)}" height="${g.vb}" fill="#3a2844"/>`:'')},
+  over:g=>{let s='';const cx=line(g),at=cx>=0&&cx<=g.right,x=edge(g);
+   if(size==='day'){const past=g.idx.filter(i=>i<=n&&i&&S.av[i-1]&&S.c[i]>S.c[i-1]),big=past.reduce((a,i)=>a==null||S.v[i]/S.av[i-1]>S.v[a]/S.av[a-1]?i:a,null);
+    if(big!=null&&S.v[big]/S.av[big-1]>=2){const u=Math.max(40,Math.min(x-44,g.X(big)));s+=`<text x="${u}" y="${g.VY(Math.max(...g.idx.filter(i=>Math.abs(g.X(i)-u)<42).map(i=>S.v[i])))-5}" text-anchor="middle" style="fill:#fff;paint-order:stroke;stroke:#1a0f1f;stroke-width:4px">${times(S.v[big]/S.av[big-1])} volume</text>`}}
+   if(!seen&&!small&&g.right-x>215)s+=`<text x="${(x+g.right)/2}" y="${(g.top+g.mid)/2}" text-anchor="middle" style="font-size:15px">${state==='seen'?'Press "Show the future"':'Hidden until you answer'}</text>`;
+   if(seen){const k=c.out,ep=c.open||c.l[k]>c.stop?c.c[k]:Math.min(c.o[k],c.stop),t=c.open?'Counted here':c.l[k]<=c.stop?'Stopped out':'Sold';
+    if(out>=n&&g.X(n)<g.right)s+=`<line x1="${Math.max(0,g.X(n))}" x2="${Math.max(0,Math.min(g.right,Math.max(g.X(out),g.X(n)+24)))}" y1="${g.Y(c.stop)}" y2="${g.Y(c.stop)}" stroke="#ff8fa3" stroke-width="2" stroke-dasharray="2 4"/>`;
+    if(out>=n&&g.see(out)){const ex=g.X(out),r=ex>g.right-100,low=Math.max(...g.idx.filter(i=>r?i<=out&&g.X(i)>ex-92:i>=out&&g.X(i)<ex+92).map(i=>g.Y(S.l[i])),g.Y(c.stop));
+     s+=`<circle cx="${ex}" cy="${g.Y(ep)}" r="6" fill="#ff8fa3" stroke="#28192f" stroke-width="2"/><text x="${r?ex:Math.max(4,ex-4)}" y="${Math.min(low+18,g.mid+10)}" text-anchor="${r?'end':'start'}" style="fill:#fff;font-weight:600;paint-order:stroke;stroke:#28192f;stroke-width:4px">${t}, ${pct(ep-100)}</text>`}
+    if(at&&!small&&g.right-cx>150)s+=`<text x="${cx+8}" y="16" style="fill:#fff">What happened next</text>`}
+   if(at)s+=`<line x1="${cx}" x2="${cx}" y1="0" y2="${g.vb}" stroke="#c9bbd3"/><text x="${cx<130?cx+8:cx-8}" y="16" text-anchor="${cx<130?'start':'end'}" style="fill:#fff">${state==='seen'?'You decided here':'You decide here'}</text>`;
+   return s}},size,keep);
+ chart.say(note)};
+
+const chart=Candles.make({box:$('plot'),svg:$('svg'),tip:$('tip'),tools:$('ctools'),say:$('say'),legend:$('legend'),tf,
+ onTf:t=>{tf=t;try{localStorage.setItem('trainer-tf',t)}catch{}draw(true)},resize:()=>draw(true),
+ gap:(v,w)=>shows()?(w>=v?'+':'−')+price(Math.abs(w-v)*cur.close/100):'',
+ text:(S,i)=>{const c=cur,q=S.unit;return`<b>${i?pct((S.c[i]/S.c[i-1]-1)*100):'First one shown'}</b>${i?q==='day'?' on the day':q==='week'?' in the week':' in 65 minutes':''}<br>${shows()?`${q==='week'?'Week to ':''}${when(S.d[i])}${q==='min'?`, ${Candles.clock(S.slot[i])} New York`:''}, ${price(S.c[i]*c.close/100)}<br>`:''}${i&&S.av[i-1]?times(S.v[i]/S.av[i-1])+' normal volume<br>':''}${pct((S.c[i]/S.e10[i]-1)*100)} from the 10 EMA`}});
+
+$('yes').onclick=()=>answer('yes');$('no').onclick=()=>answer('no');$('skip').onclick=()=>answer('skip');
+$('back').onclick=()=>{if((state==='ask'||state==='seen')&&last){const id=last;last=null;advance(id)}};
+/* What came next is hidden when a chart opens. The button shows or hides it on the same chart. Once you have seen it, your answer is
+   marked as given with the outcome in view: it still teaches the page your taste, but it is no test of your own eye. */
+const label=()=>{$('peek').textContent=shows()?'Hide the future':'Show the future';$('peek').hidden=!cur};
+const peek=()=>{if(!cur||(state!=='ask'&&state!=='seen'))return;vis=!vis;
+ if(vis&&state==='ask')peeked=true;
+ if(vis&&state==='seen'&&cur.held&&!data(cur.id).open){save(cur.id,{...data(cur.id),open:true});$('head').textContent='Here is what came next';$('why').textContent=story(cur)}
+ if(state==='ask')$('why').textContent=vis?story(cur):HIDDEN;
+ label();draw(true)};
+$('peek').onclick=peek;
+$('next').onclick=()=>{if(state==='error'||performance.now()-shown>300)advance()};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;if(e.key.toLowerCase()==='f'){e.preventDefault();peek();return}const a={y:'yes',n:'no',t:'skip'}[e.key.toLowerCase()];if(a&&state==='ask'){e.preventDefault();answer(a)}});
+const store=async()=>{db=await Promise.race([self.claude?.use?self.claude.use('db').catch(()=>null):null,new Promise(r=>setTimeout(r,20000,null))]);
+ if(!db&&LOCAL)try{const r=await fetch('/votes');if(r.ok){for(const d of await r.json()){votes[d.id]=d.data.a;info[d.id]=d.data}
+  db={doc:p=>({set:async v=>{const r=await fetch('/votes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.split('/')[1],data:v})});if(!r.ok)throw new Error('save '+r.status)}})};return}}catch(e){console.error(e)}
+ if(!db)return;
+ await new Promise(done=>{const t=setTimeout(done,10000);
+  db.collection('votes').limit(1000).onSnapshot(q=>{for(const d of q.docs){const v=d.data();if(typeof v?.a==='string'){votes[d.id]=v.a;info[d.id]=v}}
+   if(!q.metadata.fromCache){clearTimeout(t);done()}
+   if(state==='seen'||state==='ask'){progress();eye()}},e=>{console.error(e);saved=false;clearTimeout(t);done()})})};
+
+const boot=async()=>{state='boot';
+ try{const r=await fetch('index.json');if(!r.ok)throw new Error('index');I=await r.json()}catch(e){console.error(e);$('prog').textContent='';$('head').textContent='The charts did not load';$('why').textContent='Reload the page. If it happens again, ask Claude to put the charts back.';return}
+ mode=I.deck?'deck':'practice';set=I[mode];const first=load(0).catch(()=>{});
+ await store();await first;set.twins=new Set(set.ids.filter(twin).map(i=>i.slice(0,-2)));learn();state='';note();flush();advance()};
+boot();
+}
+</script>
+</body>
+</html>

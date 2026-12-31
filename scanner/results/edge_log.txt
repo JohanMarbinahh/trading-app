@@ -1,0 +1,8 @@
+2026-12-31 tail: 2026-04-29 to 2026-12-09, link +0.012 z +0.98 blocks +0.93 spread +0.52% not passed
+2026-12-31 base: 2026-04-29 to 2026-12-09, link +0.026 z +2.24 blocks +2.20 spread +0.79% not passed
+2026-12-31 quietfall: 2026-04-29 to 2026-12-09, link +0.031 z +1.98 blocks +1.72 spread +0.92% not passed
+2026-12-31 vcp: 2026-04-29 to 2026-12-09, link +0.028 z +1.92 blocks +1.97 spread +0.98% not passed
+2026-12-31 calm: 2026-04-29 to 2026-12-09, link +0.028 z +1.90 blocks +1.90 spread +0.87% not passed
+2027-01-01 avoid the model's worst tenth: 2026-04-29 to 2026-12-09, -4.39% z +5.37 blocks +5.04 passed
+2027-01-01 five simple measures as a warning on the setups: 2026-04-23 to 2026-11-02, not warned -0.16R, warned -0.29R, z +1.07 blocks +3.27 not passed
+2027-01-01 CORRECTION: the 2026-12-31 lines and the "avoid" line used prices corrected for later splits, which let in stocks that really cost under $2. With real prices the "avoid" idea no longer passes the older months, so by the rules it had not earned its look. Corrected numbers: edge_newer.txt, edge_break.txt, edge_avoid.txt, warning_setups.txt

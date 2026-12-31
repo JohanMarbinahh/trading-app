@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swing setups</title>
+<meta name="claude:search" content="A daily stock watchlist page for swing trading. It shows a large candlestick chart of each setup with volume, moving averages, a trigger price and a stop, plus a filterable list, sector strength bars and a position size calculator. Dark plum screen with white and rose candles. Also called a stock scanner, screener or trading dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#28192f;--line:#46334f;--ink:#fff;--soft:#c9bbd3;--rose:#ff8fa3;--down:#e66781;--ema:#1f9dc4;--sma:#8a5fe0;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+.band{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+h1,h2,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:300;line-height:1.05;margin:0;letter-spacing:-.02em}
+h1{font-size:clamp(32px,5vw,52px);text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:12px;text-wrap:balance}
+p{margin:0;max-width:68ch}
+a{color:var(--ink);text-underline-offset:3px}
+.soft{color:var(--soft)}
+.top{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding-block:12px;font-size:14px}
+.top b{font-size:16px;font-weight:600}
+.top nav{margin-left:auto;display:flex;gap:4px 18px;flex-wrap:wrap}
+.top nav a{display:inline-flex;align-items:center;min-height:44px}
+.lead{padding-block:12px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+.lead p{margin-top:12px}
+.step{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px}
+button{cursor:pointer}
+button:hover{border-color:var(--dusk)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:0;padding-block:12px}
+.figs div{display:flex;flex-direction:column}.figs dd{order:-1}
+.figs dt{font-size:14px;color:var(--soft)}
+.figs dd{margin:0;font:300 clamp(24px,3vw,34px)/1.15 "Inter Tight",Inter,sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px;color:var(--soft);padding-block:4px}
+.key i{display:inline-block;vertical-align:middle;margin-right:6px;width:18px;border-top:2px solid}
+.key i.box{width:9px;height:12px;border:0;border-radius:2px}
+.row{display:flex;flex-wrap:wrap;gap:0 40px;align-items:center;justify-content:space-between}
+#plot{position:relative;overflow:clip}
+#plot svg{display:block;width:100%;touch-action:pan-y}
+#plot text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}
+#tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;line-height:1.45;white-space:nowrap;visibility:hidden}
+#tip b{font-size:15px}
+.warn{margin:8px 0 0;padding:0;list-style:none;max-width:68ch}
+.warn li{padding-left:22px;position:relative}
+.warn li::before{content:"!";position:absolute;left:0;top:3px;width:15px;height:15px;border-radius:50%;background:var(--rose);color:var(--bg);font:600 12px/15px Inter,sans-serif;text-align:center}
+.links{display:flex;flex-wrap:wrap;gap:0 20px;font-size:14px;padding-bottom:28px}
+.links a:not([hidden]){display:inline-flex;align-items:center;min-height:44px}
+section{padding-block:clamp(32px,5vw,64px)}
+section.alt{background:var(--panel)}
+section.alt :is(select,input,button){background:var(--bg)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;align-items:center}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools label{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding-inline:6px}
+.tools input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--rose)}
+.tools input[type=search]{flex:1 1 150px;max-width:240px}
+#themes{margin-top:-4px}#themes button{font-size:14px}
+.grp th{font-size:18px;font-weight:600;color:var(--ink);padding:28px 0 10px}.grp span{font-size:14px;font-weight:400;color:var(--soft);margin-left:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:500;font-size:14px;color:var(--soft);text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:4px 12px 4px 0;border-bottom:1px solid var(--line)}
+th.n,td.n{text-align:right}
+td button{background:none!important;border:0;padding:0;text-align:left;width:100%;min-height:48px;line-height:1.3}
+td button span{display:block;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+td.p b{font-weight:500}td.p span{display:block;font-size:13px;color:var(--soft)}
+tr[aria-current=true]{background:#46334f;box-shadow:-10px 0 0 #46334f,10px 0 0 #46334f}
+.bars{display:grid;gap:12px;margin-top:24px}
+.bars div{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) 84px;gap:4px 16px;align-items:center}
+.bars i{display:block;height:18px;background:var(--dusk);border-radius:0 4px 4px 0;min-width:2px}
+.bars div:first-child i{background:var(--rose)}
+.bars b{font-weight:500;text-align:right}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 64px}
+.two h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.calc{display:flex;flex-wrap:wrap;gap:16px;margin-block:20px}
+.calc label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.calc input{width:160px}
+@media(max-width:700px){
+ .lead{grid-template-columns:minmax(0,1fr)}
+ .top nav{margin-left:0;width:100%}
+ .two{grid-template-columns:minmax(0,1fr)}
+ .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bars div{grid-template-columns:minmax(0,1fr) 84px}.bars i{grid-column:1/-1;grid-row:2;height:12px}
+ #list thead{display:none}
+ #themes{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:4px 16px}#themes button{flex:none}
+ #list tr.grp{display:block;padding-block:0}#list .grp th{display:block;border:0;padding:24px 0 8px}
+ #list tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:6px;border-bottom:1px solid var(--line)}
+ #list td{border:0;padding:2px 4px 2px 0;font-size:14px}
+ #list td:first-child{grid-column:1/3}#list td.p{grid-column:3/5;align-self:center;text-align:right}
+ #list td.n{text-align:left}
+ #list td.n::before{content:attr(data-l);display:block;font-size:13px;color:var(--soft)}
+}
+</style>
+</head>
+<body>
+<header class="band top"><b>Swing setups</b><span class="soft" id="asof">Loading prices</span>
+<nav aria-label="Sections"><a href="#list">All setups</a><a href="#sectors">Themes</a><a href="#size">Position size</a><a href="#rules">Rules</a><a id="other" href="https://claude.ai/artifact/Xiq9wWxNxVsQdFqc1qpKem">Chart trainer</a></nav></header>
+<main>
+<div id="chart">
+ <div class="band lead"><div><h1 id="head">Loading today's setups</h1><p id="why"></p></div>
+ <div class="step"><button id="prev" aria-label="Previous stock">Previous</button><span id="pos"></span><button id="next" aria-label="Next stock">Next</button></div></div>
+ <div class="band row"><dl class="figs" id="figs"></dl><div class="ct" id="ctools"></div></div>
+ <div id="plot"><svg id="svg" role="img" tabindex="0" aria-label="Price chart"></svg><div id="tip"></div></div>
+ <div class="band cs" id="say" role="status"></div>
+ <div class="band key" id="legend"></div>
+ <div class="band"><ul class="warn" id="warn"></ul><div class="links"><a id="tv" target="_blank" rel="noopener">Open in TradingView</a><a id="fv" target="_blank" rel="noopener">News and earnings date on Finviz</a></div></div>
+</div>
+<section class="alt" id="list"><div class="band">
+ <h2 id="listhead">Setups</h2>
+ <p class="soft"><span id="listtext"></span><span id="tasteline"></span></p>
+ <div class="tools"><span id="groups" style="display:contents"></span>
+ <input type="search" id="q" placeholder="Find a stock" aria-label="Find a stock"></div>
+ <div class="tools" id="themes" role="group" aria-label="Theme"></div>
+ <table><thead><tr><th>Stock</th><th>Status</th><th class="n">Close</th><th class="n">Trigger</th><th class="n">Stop</th><th class="n">Risk to stop</th><th class="n" id="likehead" hidden>Your taste</th></tr></thead><tbody id="rows"></tbody></table>
+ <p class="soft" id="none" hidden style="padding-block:20px"></p>
+</div></section>
+<section id="sectors"><div class="band"><h2 id="sechead">Sectors</h2><p class="soft" id="sectext"></p><div class="bars" id="bars"></div></div></section>
+<section class="alt" id="size"><div class="band"><h2 id="sizehead">Position size</h2>
+ <p class="soft">This is only arithmetic: the amount you accept losing, divided by the distance to the stop. A price can open below your stop, so the real loss can be bigger.</p>
+ <div class="calc"><label for="acct"><span id="money">Account in dollars</span><input id="acct" inputmode="decimal" value="10000"></label><label for="risk">Risk per trade, %<input id="risk" inputmode="decimal" value="1"></label></div>
+ <dl class="figs" id="sizes"></dl><p class="soft" id="sizenote"></p>
+</div></section>
+<section id="rules"><div class="band"><h2>What the scanner looks for</h2>
+ <div class="two" style="margin-top:24px">
+ <div><h3>Pullback</h3><p>A jump on at least 3 times normal volume breaks a downtrend or flat base. The price then dips to about the 10 EMA on lower volume. The trigger is a close above the previous day's high.</p></div>
+ <div><h3>Tight and dry</h3><p>Volatility contraction: the range narrows near the top of the base and volume falls at least 30% below its 30-day average. The trigger is the highest close in 30 days, on at least 1.5 times normal volume.</p></div>
+ <div><h3>Volume spike</h3><p>The jump by itself, flagged on the day it happens, also far down in a downtrend. It is step one, not an entry: wait for the dip.</p></div>
+ <div><h3>RS line</h3><p>The price divided by the S&amp;P 500. When it rises, the stock is stronger than the market. A blue dot is a new one-year high and a red dot a new one-year low. Stocks with a shorter history are compared with all the days they have, once there are 60. In our test on the older months it did not make these patterns earn more: pullbacks made $6 per $100 risked with a fresh high and $1 without, tight and dry $14 and $20, and both gaps are small enough to be luck. So it is something to look at, not a rule.</p></div>
+ <div><h3>Stop and exit</h3><p>The stop is the lowest price of the last three days, but at least half a normal daily range below the entry. The test exits at the stop or at the first close below the 21 EMA.</p></div>
+ <div><h3>Does it make money?</h3><p id="test"></p></div>
+ <div><h3>Not covered</h3><p id="missing"></p></div>
+ </div></div></section>
+</main>
+<script src="chart.js"></script>
+<script>
+{
+let A=[],M={},view=[],cur=null;
+const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const usd=(v,r=cur)=>{if(v==null)return'–';const t=v>=1?v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):v.toFixed(4);return r?.cur==='SEK'?t+' kr':'$'+t};
+const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+const when=(d,y)=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',...(y&&{year:'numeric'})});
+const G=[['hot','Interesting stocks'],['','All']],keen=r=>r.state==='buy'||r.state==='wait',T={buy:'Triggered',wait:'Waiting for the trigger',late:'Too late, already ran',spiked:'Spiked, wait for the dip',none:'No setup'};
+/* the RS line made a new one-year high (strong) or low (weak) within the last five days */
+const fresh=(r,k)=>!!r[k]?.length&&r[k].at(-1)>=r.c.length-5,strong=r=>fresh(r,'rh')&&!(r.rl?.at(-1)>r.rh.at(-1)),weak=r=>fresh(r,'rl')&&!strong(r);
+const S={sym:'',group:'hot',sector:'',q:'',acct:'10000',risk:'1',tf:'day'};
+try{const o=JSON.parse(localStorage.getItem('setups')||'{}');for(const k of['acct','risk'])if(typeof o[k]==='string')S[k]=o[k]}catch{}
+
+const filter=()=>{const q=S.q.trim().toLowerCase();
+ return A.filter(r=>(q||!S.group||keen(r))&&(!S.sector||r.sector===S.sector)&&(!q||(r.s+' '+r.name+(r.cur==='SEK'?' swedish':'')).toLowerCase().includes(q))).sort((a,b)=>M.themes.indexOf(a.sector)-M.themes.indexOf(b.sector))};
+
+const list=()=>{view=filter();
+ $('groups').innerHTML=G.map(([k,t])=>`<button data-g="${k}" aria-pressed="${S.group===k&&!S.q}">${t} ${A.filter(r=>!k||keen(r)).length}</button>`).join('');
+ const inG=A.filter(r=>!S.group||keen(r)),bar=$('themes').scrollLeft;
+ $('themes').innerHTML=['',...M.themes].map(t=>`<button data-t="${esc(t)}" aria-pressed="${S.sector===t}">${esc(t||'All themes')} ${inG.filter(r=>!t||r.sector===t).length}</button>`).join('');$('themes').scrollLeft=bar;
+ const head=r=>{const v=view.filter(q=>q.sector===r.sector),k=v.filter(keen).length;return`<tr class="grp"><th colspan="${M.votes?7:6}" scope="rowgroup">${esc(r.sector)}<span>${S.group&&!S.q?v.length+(v.length===1?' stock':' stocks'):`${v.length} ${v.length===1?'stock':'stocks'}, ${k} interesting`}</span></th></tr>`};
+ $('rows').innerHTML=view.map((r,i)=>(view[i-1]?.sector===r.sector?'':head(r))+`<tr aria-current="${r===cur}"><td><button data-s="${esc(r.s)}"><b>${esc(r.s)}</b><span>${esc(r.name||r.sector)}</span></button></td><td class="p"><b>${T[r.state]}</b>${r.pattern?`<span>${esc(r.pattern)}</span>`:''}${strong(r)?'<span>RS line at a new high</span>':weak(r)?'<span>RS line at a new low</span>':''}</td><td class="n" data-l="Close">${usd(r.close,r)}</td><td class="n" data-l="Trigger">${r.status==='triggered'?'Passed':usd(r.entry,r)}</td><td class="n" data-l="Stop">${usd(r.stop,r)}</td><td class="n" data-l="Risk">${r.entry?((1-r.stop/r.entry)*100).toFixed(1)+'%':'–'}</td>${M.votes?`<td class="n" data-l="Your taste">${r.like==null?'–':r.like+'%'}</td>`:''}</tr>`).join('');
+ $('none').hidden=view.length>0;$('none').textContent=S.group&&!S.q&&!S.sector?'No stock has triggered or is waiting for its trigger right now, so there is nothing to do.':S.sector&&!S.q?`Nothing under ${S.sector} has triggered or is waiting for its trigger right now. Look under All to see the stocks we follow there.`:'No stock matches these filters.';
+ const i=view.indexOf(cur);$('pos').textContent=i<0?`${view.length} in list`:`${i+1} of ${view.length}`};
+
+const pick=(r,top)=>{if(!r)return;cur=r;S.sym=r.s;
+ $('head').textContent=r.status==='ready'?`${r.s} triggers on a close above ${usd(r.entry)}`:r.state==='buy'?`${r.s} has triggered`:r.state==='late'?`${r.s} triggered but has already run too far`:r.status==='spiked'?`${r.s} has spiked, now wait for the dip`:`${r.s} has no setup right now`;
+ $('why').textContent=(r.name?r.name.replace(/\.$/,'')+'. ':'')+(r.why||'It is in your deck, but none of the patterns fits today.')+(r.volume&&r.status==='ready'?` It also needs at least ${(r.volume/1e6).toFixed(1)}M shares that day.`:'');
+ const f=[['Last close, '+pct(r.change)+' on the day',usd(r.close)]];
+ if(r.status==='ready')f.push(['Left to the trigger',pct((r.entry/r.close-1)*100)]);
+ if(r.entry)f.push(['Stop',usd(r.stop)],['Risk down to the stop',((1-r.stop/r.entry)*100).toFixed(1)+'%']);
+ else f.push(['10 EMA',usd(r.e10now)]);
+ if(r.rs){const i=r.rh?.at(-1),t=Math.max(...r.rs);f.push(strong(r)?['RS line, last on '+when(r.d[i]),'New high']:weak(r)?['RS line, last on '+when(r.d[r.rl.at(-1)]),'New low']:['RS line from its one-year high',pct((r.rs.at(-1)/t-1)*100)])}
+ $('figs').innerHTML=f.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+ $('warn').innerHTML=r.warn.map(w=>`<li>${esc(w)}</li>`).join('');
+ $('tv').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(r.x+':'+r.s.replace('-','_'));
+ $('fv').hidden=r.cur==='SEK';$('fv').href='https://finviz.com/quote.ashx?t='+encodeURIComponent(r.s);
+ list();draw();size();
+ if(top)$('chart').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+
+/* 65-minute candles: the interesting US stocks bring them along, the others are fetched on this computer when you ask. */
+const hours={},LOCAL=['localhost','127.0.0.1'].includes(location.hostname);
+const fetchHours=async r=>{hours[r.s]={busy:true};
+ try{const q=await fetch(`/hours?s=${encodeURIComponent(r.s)}&from=${r.d.at(-50)||r.d[0]}&to=${r.d.at(-1)}`),h=await q.json();hours[r.s]=q.ok&&h.t.length?h:{error:h.error||'there are none for these days'}}
+ catch(e){console.error(e);hours[r.s]={error:'the local server did not answer'}}
+ if(cur===r)draw(true);if(hours[r.s].error)delete hours[r.s]};
+
+const mon=(d,o)=>new Date(d+'T12:00').toLocaleDateString('en-GB',o);
+const tick=(i,step,{S:q})=>{const d=q.d[i],b=q.d[i-1];if(!b)return'';
+ if(q.unit==='min')return q.slot[i]===0||d!==b?mon(d,{day:'numeric',month:'short'}):'';
+ if(q.unit==='day'&&step>=20)return Candles.monday(d)!==Candles.monday(b)?mon(d,{day:'numeric',month:'short'}):'';
+ return d.slice(5,7)===b.slice(5,7)?'':d.slice(5,7)==='01'?d.slice(0,4):mon(d,{month:'short'})};
+
+const draw=keep=>{const r=cur,W=$('svg').clientWidth;if(!r||!W)return;const small=W<560;let tf=S.tf,q,note='';
+ if(tf==='min'){const h=r.h65||hours[r.s];if(h?.t)q=Candles.minutes(h);
+  else{tf='day';note=r.cur==='SEK'?'65-minute candles only work for US stocks. Our free source for Swedish stocks has daily prices only, so you see days here.':h?.error?`No 65-minute candles right now: ${h.error}. You see days instead.`:LOCAL?'Fetching 65-minute prices. This can take up to 15 seconds.':'Here only the interesting US stocks have 65-minute candles. On your Mac, at localhost:8765, all US stocks do.';
+   if(LOCAL&&r.cur!=='SEK'&&!h)fetchHours(r)}}
+ if(tf==='week')q=Candles.weekly(r,r.w).S;
+ if(tf==='day')q={...r,dot:Candles.dots(r),unit:'day'};
+ const N=q.c.length,n=Math.min(tf==='week'?N:1e9,small?{day:48,week:40,min:48}[tf]:{day:90,week:104,min:120}[tf]);
+ const tags=r.entry?[[r.status==='triggered'?'Entry':'Trigger',r.entry,'#fff'],['Stop',r.stop,'#ff8fa3']]:[];
+ const spots=g=>{const y=tags.map(t=>g.Y(t[1]));if(y.length&&y[1]-y[0]<40){const m=(y[0]+y[1])/2;y[0]=m-20;y[1]=m+20}return y};
+ chart.set({S:q,view:{a:N-n,n},pad:0,right:[70,70],tick,space:tf==='min'?58:46,lines:tags.map(t=>t[1]),busy:spots,name:`${r.s}, prices up to ${when(r.d.at(-1),1)}, last close ${usd(r.close)}. Use the arrow keys to read each candle.`,
+  over:g=>{const ty=spots(g);let s='';tags.forEach(([t,v,c],i)=>{const y=g.Y(v);s+=`<line x1="0" x2="${g.right}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="2 4" stroke-width="1.5"/><rect x="${g.right+2}" y="${ty[i]-19}" width="66" height="38" rx="6" fill="${c}"/><text x="${g.right+8}" y="${ty[i]-4}" style="fill:#1a0f1f">${t}</text><text x="${g.right+8}" y="${ty[i]+12}" style="fill:#1a0f1f;font-weight:600">${v>=1000?v.toFixed(0):v>=1?v.toFixed(2):v.toFixed(4)}</text>`});
+   const k=tf==='day'&&r.spike?r.d.indexOf(r.spike):-1;
+   if(k>0&&g.see(k)&&r.av[k-1]){const x=g.X(k),e=x>g.right-100;s+=`<text x="${e?x-g.bw/2-6:x+g.bw/2+6}" y="${g.VY(r.v[k])+11}" text-anchor="${e?'end':'start'}" style="fill:#fff;paint-order:stroke;stroke:#1a0f1f;stroke-width:4px">${(r.v[k]/r.av[k-1]).toFixed(1)}x volume</text>`}
+   return s}},tf,keep);
+ chart.say(note)};
+
+const chart=Candles.make({box:$('plot'),svg:$('svg'),tip:$('tip'),tools:$('ctools'),say:$('say'),legend:$('legend'),
+ onTf:t=>{S.tf=t;draw(true)},resize:()=>draw(true),gap:(v,w)=>(w>=v?'+':'−')+usd(Math.abs(w-v)),
+ text:(q,k)=>`<b>${usd(q.c[k])}</b> ${k?pct((q.c[k]/q.c[k-1]-1)*100):''}<br>${q.unit==='week'?'Week to ':''}${when(q.d[k],1)}${q.unit==='min'?`, ${Candles.clock(q.slot[k])} New York`:''}<br>High ${usd(q.h[k])}, low ${usd(q.l[k])}<br>Volume ${(q.v[k]/1e6).toFixed(q.v[k]<1e6?2:1)}M${k&&q.av[k-1]?', '+(q.v[k]/q.av[k-1]).toFixed(1)+'x normal':''}<br>10 EMA ${usd(q.e10[k])}`});
+
+const size=()=>{const r=cur,a=parseFloat(S.acct.replace(/[\s,]/g,'')),p=parseFloat(S.risk.replace(',','.')),d=$('sizes'),h=$('sizehead'),n=$('sizenote');
+ d.innerHTML='';n.textContent='';$('money').textContent=r?.cur==='SEK'?'Account in kronor':'Account in dollars';
+ if(!r?.entry){h.textContent='Position size';n.textContent=`${r?.s||'This stock'} has no trigger and stop yet, so there is nothing to size.`;return}
+ if(!(a>0&&p>0)){h.textContent='Position size';n.textContent='Fill in an account size and a risk above zero.';return}
+ const loss=a*p/100,q=Math.floor(loss/(r.entry-r.stop)),v=q*r.entry;
+ h.textContent=`${r.s}: ${q.toLocaleString('en-US')} shares risks about ${usd(q*(r.entry-r.stop))}`;
+ d.innerHTML=[['Entry',usd(r.entry)],['Stop',usd(r.stop)],['Cost of the position',usd(v)],['Share of the account',(v/a*100).toFixed(0)+'%']].map(([t,b])=>`<div><dt>${t}</dt><dd>${b}</dd></div>`).join('');
+ n.textContent=q<1?'One share already risks more than that.':v>a?'That costs more than the whole account, because the stop is so close. The position would have to be smaller.':''};
+
+const start=()=>{
+ const sec=Object.entries(M.sectors).map(([k,[u,n]])=>[k,u,n,u/n*100]).sort((a,b)=>b[3]-a[3]),u=sec.reduce((t,x)=>t+x[1],0),n=sec.reduce((t,x)=>t+x[2],0);
+ $('asof').textContent=`Closing prices for ${when(M.date,1)}`;
+ const nb=A.filter(r=>r.state==='buy').length,nw=A.filter(r=>r.state==='wait').length;
+ $('listhead').textContent=nb+nw?`${nb+nw} interesting ${nb+nw===1?'stock':'stocks'}`:'No interesting stocks today';
+ $('listtext').textContent=`${nb} closed above ${nb===1?'its':'their'} trigger on ${when(M.date)} and ${nb===1?'is':'are'} still close to the 10 EMA. ${nw} ${nw===1?'is':'are'} waiting for a close above the trigger. ${M.test?'These rules lost money in the two-year test, so do not buy on them alone. ':'The rules are not proven to make money yet. '}Check today's price and the earnings date first.`;
+ if(M.votes){$('likehead').hidden=false;$('tasteline').textContent=` Sorted by how much each chart looks like the ones you said yes to (${M.votes} answers). That is your taste, not the chance of a gain.`}
+ $('sechead').textContent=`${sec[0][0]} is the strongest group`;
+ $('sectext').textContent=`Share of stocks above their 50-day average. Across all ${n} stocks it is ${Math.round(u/n*100)}%.${u/n<.5?' Most of them are below it, so this part of the market is weak.':''}`;
+ $('bars').innerHTML=sec.map(([k,a,b,p])=>`<div><span>${esc(k)}</span><i style="width:${p}%"></i><b>${a} of ${b}</b></div>`).join('');
+ $('test').textContent=M.test||'Not proven yet. The rules have not been tested on two years of prices, so treat every setup as an idea to check.';
+ const d=M.missing.filter(m=>m.deck),w=M.missing.length-d.length;
+ $('missing').textContent=(d.length?`From your deck: ${d.map(m=>`${m.s} (${m.why})`).join(', ')}. `:'Every stock in your deck is covered. ')+(w?`Outside your deck: ${M.missing.filter(m=>!m.deck).slice(0,12).map(m=>m.s).join(', ')}${w>12?' and others':''} (no prices or too little history yet). `:'')+`Prices come from ${M.source}.`;
+ $('acct').value=S.acct;$('risk').value=S.risk;$('q').value=S.q;
+ if(!M.themes.includes(S.sector))S.sector='';pick(A.find(r=>r.s===S.sym)||A[0]);
+ };
+
+$('groups').onclick=e=>{const b=e.target.closest('button');if(b){S.group=b.dataset.g;S.q=$('q').value='';list();$('groups').querySelector(`[data-g="${S.group}"]`)?.focus()}};
+$('rows').onclick=e=>{const b=e.target.closest('tr')?.querySelector('button');if(b)pick(A.find(r=>r.s===b.dataset.s),true)};
+$('themes').onclick=e=>{const b=e.target.closest('button');if(b){S.sector=b.dataset.t;list();[...$('themes').children].find(x=>x.dataset.t===S.sector)?.focus()}};
+$('q').oninput=e=>{S.q=e.target.value;list()};
+const go=d=>{if(view.length)pick(view[(view.indexOf(cur)+d+view.length+(view.indexOf(cur)<0&&d<0?1:0))%view.length])};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+for(const k of['acct','risk'])$(k).oninput=e=>{S[k]=e.target.value;size();try{localStorage.setItem('setups',JSON.stringify({acct:S.acct,risk:S.risk}))}catch{}};
+if(['localhost','127.0.0.1'].includes(location.hostname))$('other').href='/trainer/';
+const hot=self.claude?.hot;hot?.snapshot?.(()=>S);
+const boot=async o=>{if(o)for(const k in S)if(typeof o[k]===typeof S[k])S[k]=o[k];
+ try{const get=async f=>{const r=await fetch(f);if(!r.ok)throw 0;return r.json()};[A,M]=await Promise.all([get('setups.json'),get('market.json')]);start()}
+ catch(e){console.error(e);$('asof').textContent='';$('head').textContent='The prices did not load';$('why').textContent='Reload the page. If it happens again, ask Claude to publish the prices once more.'}};
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}
+</script>
+</body>
+</html>

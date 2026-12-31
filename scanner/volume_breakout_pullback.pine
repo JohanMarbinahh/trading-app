@@ -1,0 +1,182 @@
+//@version=6
+// Pattern A, volume breakout: a stock in a downtrend or flat base jumps on unusually high volume,
+// holds the low of that day, and then drifts back to the 10 EMA on lower volume.
+// Pattern B, volatility contraction (VCP): in an uptrend, price swings tighten and volume dries up
+// near the top of the base, and then price breaks out on higher volume.
+// Educational tool, not investment advice. Scan after the market closes.
+indicator("Volume Breakout and VCP Scanner", shorttitle = "VBO + VCP", overlay = true)
+
+string G1 = "1. Volume breakout day"
+float volMult  = input.float(3.0, "Volume, times average", minval = 1.0, step = 0.5, group = G1)
+int   volLen   = input.int(50, "Average volume length", minval = 10, group = G1)
+float minGain  = input.float(4.0, "Minimum gain, %", minval = 0.0, step = 0.5, group = G1)
+float minAdr   = input.float(1.0, "Minimum gain, times normal daily range", minval = 0.0, step = 0.25, group = G1)
+float closePos = input.float(0.5, "Close in upper part of the day (0-1)", minval = 0.0, maxval = 1.0, step = 0.1, group = G1)
+int   lookHigh = input.int(20, "Highest close in this many days", minval = 5, group = G1)
+float maxExt   = input.float(6.0, "Max distance above 50 SMA before, in daily ranges", minval = 0.0, step = 0.5, group = G1)
+
+string G2 = "2. Pullback"
+int   lenFast  = input.int(10, "Fast EMA", minval = 2, group = G2)
+int   lenSlow  = input.int(21, "Slow EMA", minval = 3, group = G2)
+float nearAdr  = input.float(0.5, "Near the fast EMA, in daily ranges", minval = 0.0, step = 0.1, group = G2)
+float dryVol   = input.float(1.0, "Volume below this times average", minval = 0.1, step = 0.1, group = G2)
+int   minAge   = input.int(2, "Earliest day after the breakout", minval = 1, group = G2)
+int   maxAge   = input.int(40, "Latest day after the breakout", minval = 5, group = G2)
+
+string G4 = "3. Volatility contraction (VCP)"
+int   baseLen  = input.int(30, "Base length, days", minval = 15, group = G4)
+int   tightLen = input.int(4, "Tight days at the end", minval = 3, group = G4)
+float tightMax = input.float(0.33, "Tight range, share of the base range", minval = 0.05, maxval = 1.0, step = 0.05, group = G4)
+int   vcpVol   = input.int(30, "Average volume length", minval = 10, group = G4)
+int   dryLen   = input.int(3, "Dry volume, days", minval = 1, group = G4)
+float dryMax   = input.float(0.7, "Dry volume below this times average", minval = 0.1, step = 0.05, group = G4)
+float nearTop  = input.float(2.0, "Max distance to the base high, in daily ranges", minval = 0.0, step = 0.25, group = G4)
+float vcpMult  = input.float(1.5, "Breakout volume, times average", minval = 1.0, step = 0.1, group = G4)
+
+string G3 = "4. Past results"
+int   stopLook = input.int(3, "Stop below the low of this many days", minval = 1, group = G3)
+float cost     = input.float(0.25, "Cost per side, %", minval = 0.0, step = 0.05, group = G3)
+bool  showTab  = input.bool(true, "Show the table", group = G3)
+
+// Building blocks. Calculated on every bar, outside the conditions.
+float avgVol    = ta.sma(volume, volLen)
+float relVol    = volume / avgVol[1]
+float emaFast   = ta.ema(close, lenFast)
+float emaSlow   = ta.ema(close, lenSlow)
+float sma50     = ta.sma(close, 50)
+float adr       = ta.sma((high / low - 1) * 100, 20)
+float gain      = (close / close[1] - 1) * 100
+float priorHigh = ta.highest(close, lookHigh)[1]
+float extBefore = (close[1] / sma50[1] - 1) * 100
+float adrBefore = adr[1]
+float recentLow = ta.lowest(low, stopLook)
+
+bool bigVolume = relVol >= volMult
+bool bigGain   = gain >= minGain and gain >= minAdr * adrBefore
+bool strong    = close >= low + (high - low) * closePos
+bool breakout  = close > priorHigh and close > sma50 and extBefore <= maxExt * adrBefore
+bool spike     = bigVolume and bigGain and strong and breakout
+
+var bool  live       = false
+var bool  armed      = false
+var int   spikeBar   = na
+var float spikeLow   = na
+var float spikeClose = na
+var float spikeVol   = na
+
+// The idea is dead if price closes below the breakout day's low, or if it gets too old.
+if live and (close < spikeLow or bar_index - spikeBar > maxAge)
+    live  := false
+    armed := false
+
+bool newSpike = spike and not live
+if newSpike
+    live       := true
+    armed      := false
+    spikeBar   := bar_index
+    spikeLow   := low
+    spikeClose := close
+    spikeVol   := relVol
+
+int  age     = live ? bar_index - spikeBar : na
+bool nearEma = low <= emaFast * (1 + nearAdr * adr / 100) and close >= emaSlow
+bool setup   = live and age >= minAge and nearEma and volume < avgVol * dryVol
+bool trigger = live and armed and close > high[1]
+
+// Pattern B: volatility contraction.
+float vcpAvg    = ta.sma(volume, vcpVol)
+float baseRange = math.log(ta.highest(high, baseLen) / ta.lowest(low, baseLen))
+float tightRng  = math.log(ta.highest(high, tightLen) / ta.lowest(low, tightLen))
+float baseClose = ta.highest(close, baseLen)
+float dryAvg    = ta.sma(volume, dryLen)
+float sma200    = ta.sma(close, 200)
+float smaBefore = sma50[20]
+float pivot     = baseClose[1]
+bool  upTrend   = close > sma50 and sma50 > smaBefore and (na(sma200) or close > sma200)
+bool  vcpReady  = upTrend and tightRng <= tightMax * baseRange and dryAvg <= dryMax * vcpAvg and close >= baseClose * (1 - nearTop * adr / 100)
+bool  wasReady  = vcpReady[1]
+bool  vcpGo     = wasReady and close > pivot and volume >= vcpMult * vcpAvg[1]
+
+// Past trades: buy the signal day's close, stop below the recent low, leave on a close below the slow EMA.
+f_trades(bool go) =>
+    var float entry = na
+    var float stop  = na
+    var int   n     = 0
+    var int   w     = 0
+    var float total = 0.0
+    if not na(entry)
+        float exitPx = na
+        if low <= stop
+            exitPx := math.min(open, stop)
+        else if close < emaSlow
+            exitPx := close
+        if not na(exitPx)
+            float r = (exitPx * (1 - cost / 100) - entry * (1 + cost / 100)) / (entry - stop)
+            n     += 1
+            w     += r > 0 ? 1 : 0
+            total += r
+            entry := na
+    if go and na(entry) and close > recentLow
+        entry := close
+        stop  := recentLow
+    [n, w, total]
+
+[nA, wA, rA] = f_trades(trigger)
+[nB, wB, rB] = f_trades(vcpGo)
+
+armed := setup or (armed and live and not trigger)
+
+int stage = trigger ? 4 : setup ? 3 : live ? (age < minAge ? 1 : 2) : 0
+
+int vcpStage = vcpGo ? 2 : vcpReady ? 1 : 0
+
+// Screener columns (the first ten plots are shown by default).
+plot(stage, "A: volume breakout (3 = pullback, 4 = trigger)", display = display.all - display.pane - display.price_scale)
+plot(vcpStage, "B: VCP (1 = ready, 2 = breakout)", display = display.all - display.pane - display.price_scale)
+plot(live ? spikeVol : na, "A: breakout volume x", display = display.all - display.pane - display.price_scale)
+plot(live ? age : na, "A: days since breakout", display = display.all - display.pane - display.price_scale)
+plot((close / emaFast - 1) * 100, "Distance to 10 EMA %", display = display.all - display.pane - display.price_scale)
+plot((close / recentLow - 1) * 100, "Distance to stop %", display = display.all - display.pane - display.price_scale)
+plot(nA, "A: past trades", display = display.all - display.pane - display.price_scale)
+plot(rA, "A: past total R", display = display.all - display.pane - display.price_scale)
+plot(nB, "B: past trades", display = display.all - display.pane - display.price_scale)
+plot(rB, "B: past total R", display = display.all - display.pane - display.price_scale)
+plot(close * avgVol / 1000000, "Traded per day, millions", display = display.all - display.pane - display.price_scale)
+plot(wA, "A: past wins", display = display.all - display.pane - display.price_scale)
+plot(wB, "B: past wins", display = display.all - display.pane - display.price_scale)
+plot(live ? (close / spikeClose - 1) * 100 : na, "A: since breakout %", display = display.all - display.pane - display.price_scale)
+
+// Chart marks.
+plotshape(newSpike, "Volume breakout", shape.triangleup, location.belowbar, color.blue, text = "VOL", textcolor = color.blue, size = size.small, display = display.pane)
+plotshape(setup, "Pullback", shape.circle, location.belowbar, color.orange, size = size.tiny, display = display.pane)
+plotshape(trigger, "Trigger", shape.labelup, location.belowbar, color.green, text = "GO", textcolor = color.white, size = size.small, display = display.pane)
+
+plotshape(vcpReady and not wasReady, "VCP ready", shape.diamond, location.abovebar, color.purple, size = size.tiny, display = display.pane)
+plotshape(vcpGo, "VCP breakout", shape.labelup, location.belowbar, color.purple, text = "VCP", textcolor = color.white, size = size.small, display = display.pane)
+
+alertcondition(setup, "Pullback to the 10 EMA", "Pullback to the 10 EMA after a volume breakout")
+alertcondition(trigger, "Trigger", "Close above the previous day's high after the pullback")
+alertcondition(vcpReady, "VCP ready", "Tight price range and dry volume near the top of the base")
+alertcondition(vcpGo, "VCP breakout", "Breakout from a tight base on higher volume")
+
+// Summary table.
+f_pct(int w, int n) => n > 0 ? str.tostring(100.0 * w / n, "#") + "%" : "-"
+f_avg(float r, int n) => n > 0 ? str.tostring(r / n, "0.00") + " R" : "-"
+var table tab = table.new(position.bottom_right, 3, 5, bgcolor = color.new(color.white, 10), border_width = 1, border_color = color.gray)
+if barstate.islast and showTab
+    string textA = stage == 4 ? "Trigger" : stage == 3 ? "Pullback" : stage == 2 ? "Waiting" : stage == 1 ? "New" : "None"
+    string textB = vcpStage == 2 ? "Breakout" : vcpStage == 1 ? "Ready" : "None"
+    table.cell(tab, 1, 0, "Volume breakout", text_color = color.black)
+    table.cell(tab, 2, 0, "VCP", text_color = color.black)
+    table.cell(tab, 0, 1, "Now", text_color = color.black, text_halign = text.align_left)
+    table.cell(tab, 1, 1, textA, text_color = color.black)
+    table.cell(tab, 2, 1, textB, text_color = color.black)
+    table.cell(tab, 0, 2, "Past trades", text_color = color.black, text_halign = text.align_left)
+    table.cell(tab, 1, 2, str.tostring(nA), text_color = color.black)
+    table.cell(tab, 2, 2, str.tostring(nB), text_color = color.black)
+    table.cell(tab, 0, 3, "Winners", text_color = color.black, text_halign = text.align_left)
+    table.cell(tab, 1, 3, f_pct(wA, nA), text_color = color.black)
+    table.cell(tab, 2, 3, f_pct(wB, nB), text_color = color.black)
+    table.cell(tab, 0, 4, "Average result", text_color = color.black, text_halign = text.align_left)
+    table.cell(tab, 1, 4, f_avg(rA, nA), text_color = color.black)
+    table.cell(tab, 2, 4, f_avg(rB, nB), text_color = color.black)

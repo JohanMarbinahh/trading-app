@@ -1,0 +1,19 @@
+# Only code is stored. Prices, charts, answers and keys stay on the computer.
+*
+!.gitignore
+!README.md
+!.claude/
+!.claude/launch.json
+!page/
+!page/index.html
+!page/chart.js
+!trainer/
+!trainer/index.html
+!scanner/
+!scanner/*.py
+!scanner/*.pine
+!scanner/watchlist_*.txt
+!scanner/names_se.json
+!scanner/results/
+!scanner/results/split.json
+!scanner/results/*_log.txt

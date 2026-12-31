@@ -1,0 +1,1 @@
+2026-12-31 2026-04-23 to 2026-11-02: 3038 setups, 50-day -0.168R, 21-day -0.172R, difference +0.004R z +0.11. better False, earns False

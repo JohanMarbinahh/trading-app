@@ -1,0 +1,1 @@
+{"version": "0.0.1", "configurations": [{"name": "trading-app", "runtimeExecutable": "python3", "runtimeArgs": ["scanner/app.py"], "port": 8765}]}
