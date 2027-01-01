@@ -148,7 +148,7 @@ let asked=0;const refresh=async()=>{if(!LOCAL||!set.f||Date.now()-asked<15000||l
 const advance=async again=>{state='load';if(set.f){const r=refresh();if(left().length<3)await r}const id=again||(queued&&!answered(queued)?queued:choose());queued=null;progress();eye();
  if(!id){cur=null;state='done';buttons(false);for(const b of['plot','ctools','say','legend'])$(b).hidden=true;
   $('head').textContent=mode==='practice'?'Practice done':'All charts answered';
-  $('why').textContent=mode==='practice'?'These did not count. The real charts, from the older part of two years of prices, come here as soon as the price download is finished.':LOCAL?'New ones are being made. Reload the page in a minute.':'Ask Claude for more charts.';return}
+  $('why').textContent=mode==='practice'?'These did not count. The real charts, from the older part of two years of prices, come here as soon as the price download is finished.':LOCAL?'New ones are being made. Reload the page in a minute.':'New ones come with the daily update.';return}
  try{await load(fileOf(id))}catch(e){console.error(e);state='error';buttons(false);$('next').hidden=false;$('next').textContent='Try again';$('head').textContent='The chart did not load';$('why').textContent='Your answers so far are kept.';return}
  $('next').textContent='Next chart';
  cur=cards[id];state='ask';peeked=vis=!!again;label();shown=performance.now();buttons(true);$('back').hidden=!last||last===id;guess=again?data(id).p==null?null:data(id).p/100:M&&set.f[id.replace(/-2$/,'')]?M.p(id.replace(/-2$/,'')):null;
